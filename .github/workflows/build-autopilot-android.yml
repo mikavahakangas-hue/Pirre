@@ -1,9 +1,10 @@
-name: Build Raspberry Autopilot Android
+name: Build Raspberry Autopilot Android Chat
 on:
   push:
-    branches: ["raspberry-autopilot-android-build"]
+    branches: ["raspberry-autopilot-android-chat-v0.1.1"]
     paths:
       - "android-autopilot-source.b64"
+      - "android-autopilot-chat/**"
       - ".github/workflows/build-autopilot-android.yml"
   workflow_dispatch:
 
@@ -17,6 +18,9 @@ jobs:
           mkdir -p android-autopilot
           base64 -d android-autopilot-source.b64 > /tmp/android-autopilot-source.zip
           unzip -q /tmp/android-autopilot-source.zip -d android-autopilot
+          cp android-autopilot-chat/MainActivity.java android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/MainActivity.java
+          cp android-autopilot-chat/Api.java android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/Api.java
+          cp android-autopilot-chat/app-build.gradle android-autopilot/app/build.gradle
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,16 +35,24 @@ jobs:
       - name: Run lint
         working-directory: android-autopilot
         run: gradle --no-daemon :app:lintDebug
+      - name: Chat source checks
+        run: |
+          grep -q 'Kirjoita viesti' android-autopilot-chat/MainActivity.java
+          grep -q 'Api.createJob' android-autopilot-chat/MainActivity.java
+          grep -q 'job.optString("result"' android-autopilot-chat/MainActivity.java
+          grep -q 'addApprovalCard' android-autopilot-chat/MainActivity.java
+          grep -q '/api/v1/jobs' android-autopilot-chat/Api.java
       - name: APK sanity checks
         working-directory: android-autopilot
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/Raspberry-Autopilot-v0.1.0.apk.sha256
+          unzip -t app/build/outputs/apk/debug/app-debug.apk >/dev/null
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/Raspberry-Autopilot-v0.1.1.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: Raspberry-Autopilot-v0.1.0-APK
+          name: Raspberry-Autopilot-v0.1.1-APK
           path: |
             android-autopilot/app/build/outputs/apk/debug/app-debug.apk
-            android-autopilot/app/build/outputs/apk/debug/Raspberry-Autopilot-v0.1.0.apk.sha256
+            android-autopilot/app/build/outputs/apk/debug/Raspberry-Autopilot-v0.1.1.apk.sha256
           if-no-files-found: error
