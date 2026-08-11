@@ -1,0 +1,46 @@
+name: Build Raspberry Autopilot Android
+on:
+  push:
+    branches: ["raspberry-autopilot-android-build"]
+    paths:
+      - "android-autopilot-source.b64"
+      - ".github/workflows/build-autopilot-android.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Android source
+        run: |
+          mkdir -p android-autopilot
+          base64 -d android-autopilot-source.b64 > /tmp/android-autopilot-source.zip
+          unzip -q /tmp/android-autopilot-source.zip -d android-autopilot
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build debug APK
+        working-directory: android-autopilot
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Run lint
+        working-directory: android-autopilot
+        run: gradle --no-daemon :app:lintDebug
+      - name: APK sanity checks
+        working-directory: android-autopilot
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/Raspberry-Autopilot-v0.1.0.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Raspberry-Autopilot-v0.1.0-APK
+          path: |
+            android-autopilot/app/build/outputs/apk/debug/app-debug.apk
+            android-autopilot/app/build/outputs/apk/debug/Raspberry-Autopilot-v0.1.0.apk.sha256
+          if-no-files-found: error
