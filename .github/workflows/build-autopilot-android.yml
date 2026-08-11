@@ -3,7 +3,9 @@ on:
   push:
     branches: ["raspberry-autopilot-android-v0.2.0"]
     paths:
-      - "android-autopilot-v020-source.b64"
+      - "android-autopilot-source.b64"
+      - "android-autopilot-chat/**"
+      - "android-autopilot-v020-patch.py"
       - ".github/workflows/build-autopilot-android.yml"
   workflow_dispatch:
 
@@ -15,9 +17,12 @@ jobs:
       - name: Restore Android source
         run: |
           mkdir -p android-autopilot
-          base64 -d android-autopilot-v020-source.b64 > /tmp/android-autopilot-source.zip
+          base64 -d android-autopilot-source.b64 > /tmp/android-autopilot-source.zip
           unzip -q /tmp/android-autopilot-source.zip -d android-autopilot
-          test -f android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/MainActivity.java
+          cp android-autopilot-chat/MainActivity.java android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/MainActivity.java
+          cp android-autopilot-chat/Api.java android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/Api.java
+          cp android-autopilot-chat/app-build.gradle android-autopilot/app/build.gradle
+          python3 android-autopilot-v020-patch.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -37,7 +42,7 @@ jobs:
           grep -q 'Gemini Free Tier' android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/MainActivity.java
           grep -q 'Api.configureAi' android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/MainActivity.java
           grep -q '/api/v1/ai' android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/Api.java
-          grep -q 'versionName .0.2.0.' android-autopilot/app/build.gradle
+          grep -q "versionName '0.2.0'" android-autopilot/app/build.gradle
           ! grep -q 'OpenAI valmis' android-autopilot/app/src/main/java/fi/mika/raspberryautopilot/MainActivity.java
       - name: APK sanity checks
         working-directory: android-autopilot
