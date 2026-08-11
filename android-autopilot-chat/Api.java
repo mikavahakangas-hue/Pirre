@@ -54,7 +54,7 @@ final class Api {
     }
 
     static JSONObject getJob(String base, String token, String id) throws Exception {
-        String safeId = URLEncoder.encode(id, StandardCharsets.UTF_8);
+        String safeId = URLEncoder.encode(id, "UTF-8");
         JSONObject root = new JSONObject(request("GET", base + "/api/v1/jobs/" + safeId, token, null));
         JSONObject job = root.optJSONObject("job");
         if (job == null) throw new IllegalStateException("Työtä ei löytynyt Raspberryltä");
@@ -75,7 +75,7 @@ final class Api {
 
     static void decide(String base, String token, String id, String decision) throws Exception {
         JSONObject body = new JSONObject().put("decision", decision);
-        String safeId = URLEncoder.encode(id, StandardCharsets.UTF_8);
+        String safeId = URLEncoder.encode(id, "UTF-8");
         request("POST", base + "/api/v1/approvals/" + safeId, token, body.toString());
     }
 
